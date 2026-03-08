@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Therapy Webhook Builder</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #202225; color: #dcddde; display: flex; height: 100vh; }
+
+        .ayar-paneli { width: 400px; background-color: #2f3136; padding: 20px; overflow-y: auto; border-right: 1px solid #202225; }
+        .ayar-paneli h2 { color: #fff; margin-bottom: 20px; font-size: 20px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .input-grup { margin-bottom: 15px; }
+        .input-grup label { display: block; margin-bottom: 5px; font-size: 12px; font-weight: bold; color: #b9bbbe; text-transform: uppercase; }
+        .input-grup input, .input-grup textarea { width: 100%; background-color: #202225; border: none; color: #dcddde; padding: 10px; border-radius: 4px; outline: none; transition: 0.2s; }
+        .input-grup input:focus, .input-grup textarea:focus { box-shadow: 0 0 0 2px #5865F2; }
+        .input-grup textarea { resize: vertical; min-height: 80px; }
+        .input-grup input[type="color"] { padding: 2px; height: 40px; cursor: pointer; }
+
+        .buton { width: 100%; background-color: #5865F2; color: white; border: none; padding: 12px; border-radius: 4px; font-weight: bold; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .buton:hover { background-color: #4752C4; }
+
+        .onizleme-paneli { flex: 1; display: flex; flex-direction: column; padding: 40px; background-color: #36393f; align-items: center; justify-content: center; }
+        .onizleme-baslik { font-size: 14px; color: #b9bbbe; margin-bottom: 20px; text-transform: uppercase; font-weight: bold; }
+        
+        .discord-mesaj { display: flex; width: 100%; max-width: 600px; margin-top: 20px; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background-color: #5865F2; margin-right: 16px; background-image: url('https://cdn.discordapp.com/embed/avatars/0.png'); background-size: cover; }
+        
+        .mesaj-icerik { flex: 1; }
+        .kullanici-adi { color: #fff; font-weight: 500; font-size: 16px; display: flex; align-items: baseline; }
+        .bot-etiket { background-color: #5865F2; color: white; font-size: 10px; padding: 2px 4px; border-radius: 3px; margin-left: 5px; font-weight: bold; }
+        .zaman { font-size: 12px; color: #72767d; margin-left: 5px; }
+
+        .embed-kutu { margin-top: 5px; display: flex; border-radius: 4px; background-color: #2f3136; border-left: 4px solid #5865F2; padding: 16px; max-width: 500px; }
+        .embed-icerik { flex: 1; }
+        .embed-baslik { color: #fff; font-weight: 600; margin-bottom: 8px; }
+        .embed-aciklama { font-size: 14px; color: #dcddde; line-height: 1.5; white-space: pre-wrap; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; }
+        .modal-icerik { background: #2f3136; padding: 20px; border-radius: 8px; width: 600px; max-width: 90%; }
+        .modal-icerik h3 { color: white; margin-bottom: 15px; }
+        .modal-icerik textarea { width: 100%; height: 200px; background: #202225; color: #00ff9d; border: 1px solid #444; padding: 10px; border-radius: 4px; font-family: monospace; resize: none; margin-bottom: 15px; outline:none;}
+        .kapat-buton { background: #ed4245; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="ayar-paneli">
+        <h2>⚙️ Therapy Webhook</h2>
+        
+        <div class="input-grup">
+            <label>Discord Webhook URL</label>
+            <input type="text" id="webhookUrl" placeholder="https://discord.com/api/webhooks/...">
+        </div>
+
+        <div class="input-grup">
+            <label>Bot Adı</label>
+            <input type="text" id="botName" placeholder="Therapy Logger" value="Therapy Logger">
+        </div>
+
+        <div class="input-grup">
+            <label>Embed Başlığı (Title)</label>
+            <input type="text" id="embedTitle" placeholder="Örn: Sunucu Giriş Kaydı" value="Sistem Bildirimi: Aksiyon Kaydı">
+        </div>
+
+        <div class="input-grup">
+            <label>Embed Açıklaması (Description)</label>
+            <textarea id="embedDesc" placeholder="Detayları buraya yaz...">Oyuncu ID [45] güvenli bölgede ateşli silah kullandı.
+Silah: AP Pistol
+Koordinat: X: 150.2, Y: -100.5</textarea>
+        </div>
+
+        <div class="input-grup">
+            <label>Çizgi Rengi</label>
+            <input type="color" id="embedColor" value="#5865F2">
+        </div>
+
+        <button class="buton" id="btnTest">🚀 Test Mesajı Gönder</button>
+        <button class="buton" style="background-color: #3ba55c; margin-top: 10px;" id="btnCode">📝 Lua Kodunu Al</button>
+    </div>
+
+    <div class="onizleme-paneli">
+        <div class="onizleme-baslik">Discord Canlı Önizleme</div>
+        
+        <div class="discord-mesaj">
+            <div class="avatar"></div>
+            <div class="mesaj-icerik">
+                <div class="kullanici-adi">
+                    <span id="previewBotName">Therapy Logger</span> 
+                    <span class="bot-etiket">BOT</span>
+                    <span class="zaman">Bugün saat 14:00</span>
+                </div>
+                
+                <div class="embed-kutu" id="previewEmbed">
+                    <div class="embed-icerik">
+                        <div class="embed-baslik" id="previewTitle">Sistem Bildirimi: Aksiyon Kaydı</div>
+                        <div class="embed-aciklama" id="previewDesc">Oyuncu ID [45] güvenli bölgede ateşli silah kullandı.
+Silah: AP Pistol
+Koordinat: X: 150.2, Y: -100.5</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="codeModal">
+        <div class="modal-icerik">
+            <h3>📝 FiveM Lua Çıktısı</h3>
+            <textarea id="luaOutput" readonly></textarea>
+            <button class="kapat-buton" onclick="document.getElementById('codeModal').style.display='none'">Kapat</button>
+        </div>
+    </div>
+
+    <script>
+        const inputs = {
+            botName: document.getElementById('botName'),
+            embedTitle: document.getElementById('embedTitle'),
+            embedDesc: document.getElementById('embedDesc'),
+            embedColor: document.getElementById('embedColor')
+        };
+
+        const previews = {
+            botName: document.getElementById('previewBotName'),
+            embedTitle: document.getElementById('previewTitle'),
+            embedDesc: document.getElementById('previewDesc'),
+            embedBox: document.getElementById('previewEmbed')
+        };
+
+        function updatePreview() {
+            previews.botName.textContent = inputs.botName.value || 'İsimsiz Bot';
+            previews.embedTitle.textContent = inputs.embedTitle.value || 'Başlık Yok';
+            previews.embedDesc.textContent = inputs.embedDesc.value || 'Açıklama yok.';
+            previews.embedBox.style.borderLeftColor = inputs.embedColor.value;
+        }
+
+        Object.values(inputs).forEach(input => {
+            input.addEventListener('input', updatePreview);
+        });
+
+        function hexToDecimal(hex) {
+            return parseInt(hex.replace("#",""), 16);
+        }
+
+        document.getElementById('btnTest').addEventListener('click', async () => {
+            const webhookUrl = document.getElementById('webhookUrl').value;
+            
+            if(!webhookUrl) {
+                alert("Önce bir Discord Webhook URL'si yapıştır kral!");
+                return;
+            }
+
+            const payload = {
+                username: inputs.botName.value,
+                embeds: [{
+                    title: inputs.embedTitle.value,
+                    description: inputs.embedDesc.value,
+                    color: hexToDecimal(inputs.embedColor.value)
+                }]
+            };
+
+            try {
+                const response = await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if(response.ok) {
+                    alert("✅ Test mesajı başarıyla Discord'a fırlatıldı!");
+                } else {
+                    alert("❌ Discord reddetti! Linki doğru kopyaladığına emin ol.");
+                }
+            } catch (err) {
+                alert("❌ Bir hata oluştu: " + err);
+            }
+        });
+
+        document.getElementById('btnCode').addEventListener('click', () => {
+            const botName = inputs.botName.value;
+            const title = inputs.embedTitle.value;
+            const desc = inputs.embedDesc.value.replace(/\n/g, '\\n'); // Satır atlamalarını lua'ya uygun yap
+            const colorDecimal = hexToDecimal(inputs.embedColor.value);
+
+            const luaCode = `
+-- THERAPY WEBHOOK BUILDER ÇIKTISI --
+local webhookURL = "BURAYA_WEBHOOK_LINKINI_YAPISTIR"
+
+function SendTherapyLog()
+    local embed = {
+        {
+            ["color"] = ${colorDecimal},
+            ["title"] = "${title}",
+            ["description"] = "${desc}",
+            ["footer"] = {
+                ["text"] = "Therapy System",
+            },
+        }
+    }
+
+    PerformHttpRequest(webhookURL, function(err, text, headers) end, 'POST', json.encode({username = "${botName}", embeds = embed}), { ['Content-Type'] = 'application/json' })
+end
+
+`;
+            
+            document.getElementById('luaOutput').value = luaCode.trim();
+            document.getElementById('codeModal').style.display = 'flex';
+        });
+    </script>
+</body>
+</html>
